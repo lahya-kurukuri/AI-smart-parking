@@ -1,0 +1,49 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>AI Smart Parking</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}
+header{padding:16px 24px;background:#1e293b;font-size:20px;font-weight:600}
+main{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:20px}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+.card{background:#1e293b;border-radius:12px;padding:16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.stat{background:#0f172a;border-radius:8px;padding:10px;text-align:center}.stat b{display:block;font-size:22px}
+img{width:100%;border-radius:8px}
+.grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.slot{padding:10px 0;text-align:center;border-radius:6px;font-size:12px}
+.free{background:#16a34a}.busy{background:#dc2626}.resv{background:#d97706}
+input,button{padding:8px 10px;border-radius:6px;border:0;font-size:14px}
+button{background:#3b82f6;color:#fff;cursor:pointer;margin:2px}
+</style></head><body>
+<header>🅿️ AI Smart Parking Management</header>
+<main>
+ <div class="card"><h3>Live camera + detection</h3><img id="cam" src="/lot.jpg">
+  <p><button onclick="sim()">Simulate new camera frame</button></p></div>
+ <div class="card">
+  <div class="stats">
+   <div class="stat"><b id="free">-</b>Free</div><div class="stat"><b id="occ">-</b>Occupancy</div>
+   <div class="stat"><b id="rate">-</b>Rate/min</div><div class="stat"><b id="rev">-</b>Revenue</div></div>
+  <div class="grid" id="grid"></div>
+  <h3>Entry / Exit</h3>
+  <input id="plate" placeholder="Plate e.g. AP39AB1234">
+  <button onclick="go('entry')">Entry</button><button onclick="go('exit')">Exit &amp; pay</button>
+  <p id="msg"></p><p style="font-size:12px">🟢 free &nbsp; 🔴 occupied (camera) &nbsp; 🟠 reserved for a registered car</p><h3>Parked vehicles</h3><div id="active"></div>
+ </div>
+</main>
+<script>
+async function load(){
+ const d=await (await fetch('/api/status')).json();
+ free.textContent=d.free;occ.textContent=d.occupancy+'%';
+ rate.textContent=d.rate+(d.multiplier>1?' ×'+d.multiplier:'');rev.textContent=d.revenue.toFixed(2);
+ grid.innerHTML=d.slots.map(s=>`<div class="slot ${s.occupied?'busy':s.reserved?'resv':'free'}">${s.id}</div>`).join('');
+ active.innerHTML=d.active.map(a=>`${a.plate} → ${a.slot} (${a.minutes} min)`).join('<br>')||'None';
+ cam.src='/lot.jpg?'+Date.now();
+}
+async function sim(){await fetch('/api/simulate',{method:'POST'});load()}
+async function go(t){
+ const r=await fetch('/api/'+t,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plate:plate.value})});
+ const d=await r.json();
+ msg.textContent=d.error||(t=='entry'?`Assigned slot ${d.slot}`:`${d.minutes} min → fee ${d.fee}`);load();
+}
+load();setInterval(load,5000);
+</script></body></html>
