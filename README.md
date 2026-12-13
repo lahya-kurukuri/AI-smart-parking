@@ -2,6 +2,11 @@
 
 Computer-vision slot detection + web dashboard + billing with demand-based dynamic pricing.
 
+## Screenshots
+
+![Slot allocation](allocation.png)
+![Exit and billing](exit.png)
+
 ## Run
     pip install -r requirements.txt
     python generate_demo.py      # synthetic lot image (lot.jpg, slots.json)
